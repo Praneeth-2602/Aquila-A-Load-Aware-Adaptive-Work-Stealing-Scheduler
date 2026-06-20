@@ -53,7 +53,8 @@ namespace aquila::scheduler
         if (shutdown_requested_.load())
             throw std::runtime_error("Submit after shutdown");
 
-        auto idx = task.id() % queues_.size();
+        // Route all tasks to worker 0 only (for debugging / deterministic assignment)
+        std::size_t idx = 0;
         auto &q = *queues_[idx];
 
         {
@@ -144,6 +145,7 @@ namespace aquila::scheduler
 
     void Scheduler::worker_loop(core::WorkerId id)
     {
+        std::size_t consecutive_failures = 0;
         while (true)
         {
             task::Task task([] {}, task::TaskPriority::Normal);
